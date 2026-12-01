@@ -1,0 +1,90 @@
+# =============================================================================
+# Быстрая проверка работоспособности: 2 ключевых слова, 1 страница, отдельные
+# файлы истории/отчёта — чтобы не трогать основную базу.
+# Запуск: python main.py --config config.smoke.example.yaml
+# =============================================================================
+
+project:
+  display_timezone: "Asia/Vladivostok"
+  paths:
+    data_dir: "data"
+    logs_dir: "logs"
+    db_file: "data/smoke_history.sqlite3"
+    report_file: "data/smoke_report.xlsx"
+
+http:
+  timeout_seconds: 20
+  request_delay_seconds: 0.8
+  max_retries: 3
+  retry_backoff_seconds: 1.5
+  user_agent: "JobMonitor/1.0 (личный некоммерческий мониторинг вакансий)"
+  respect_robots_txt: true
+  cache_ttl_seconds: 3600
+
+logging:
+  level_console: "INFO"
+  level_file: "DEBUG"
+  file: "logs/app.log"
+  max_bytes: 5242880
+  backups: 5
+
+filters:
+  min_salary_monthly: 200000
+  require_explicit_salary: true
+  salary_range_mode: "min_exceeds_threshold"
+  housing_mode: "required"
+  search_profession_in_description: false
+  description_snippet_chars: 300
+  profession_keywords:
+    - "менеджер по закупкам"
+    - "закупщик"
+  shift_keywords:
+    - "вахта"
+    - "вахтовый"
+  housing_keywords:
+    - "жильё предоставляется"
+    - "предоставляется жильё"
+    - "предоставляем жильё"
+    - "проживание предоставляется"
+    - "общежитие"
+    - "компенсация жилья"
+    - "оплата жилья"
+  dvfo_regions:
+    - "Приморский край"
+    - "Хабаровский край"
+    - "Сахалинская область"
+    - "Саха (Якутия)"
+  dvfo_cities:
+    - "Владивосток"
+    - "Хабаровск"
+    - "Южно-Сахалинск"
+    - "Якутск"
+
+salary:
+  norm_workdays_per_month: 21
+  norm_hours_per_month: 165
+  norm_shifts_per_month: 22
+  assumed_rotation_days: 30
+  ndfl_rate: 0.13
+  currency_rates_rur:
+    RUR: 1.0
+    RUB: 1.0
+
+sources:
+  hh_ru:
+    enabled: true
+    type: "api"
+    base_url: "https://api.hh.ru"
+    raw:
+      area_id: 113
+      search_field: "name"
+      max_pages_per_keyword: 1
+      fetch_details_for_candidates: true
+
+notifications:
+  console: true
+  telegram:
+    enabled: false
+    max_vacancies_in_message: 10
+  windows_toast:
+    enabled: false

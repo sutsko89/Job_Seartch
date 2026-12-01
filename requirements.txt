@@ -1,0 +1,13 @@
+# --- Runtime ---
+requests>=2.31.0
+PyYAML>=6.0.1
+python-dotenv>=1.0.1
+openpyxl>=3.1.2
+beautifulsoup4>=4.12.3
+# tzdata нужен для zoneinfo на Windows (в Linux есть системная база часовых поясов)
+tzdata>=2024.1 ; sys_platform == "win32"
+# Windows toast-уведомления (опционально, включается в config.yaml)
+plyer>=2.1.0 ; sys_platform == "win32"
+
+# --- Dev / тесты ---
+pytest>=8.0.0
