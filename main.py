@@ -62,7 +62,7 @@ def run(argv: list[str] | None = None) -> int:
     pipeline = FilterPipeline(cfg.filters, cfg.salary)
     store = VacancyStore(cfg.storage.db_file)
 
-    # 1. Сбор «сырых" вакансий; падение одного источника не останавливает остальные
+    # 1. Сбор «сырых» вакансий; падение одного источника не останавливает остальные
     all_found: list[Vacancy] = []
     per_source: dict[str, int] = {}
     for fetcher in fetchers:
