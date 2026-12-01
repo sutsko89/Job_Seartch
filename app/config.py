@@ -62,6 +62,9 @@ class SalaryConfig:
     vakhta_days: int
     gross_to_net: bool
     currency_rates: dict[str, float] = field(default_factory=dict)
+    # режим проверки порога: "min" — расчётный минимум >= порога (строго, по ТЗ);
+    # "any" — достаточно минимума или максимума
+    gate: str = "min"
 
 
 @dataclass
@@ -117,10 +120,31 @@ class RabotaRuSourceConfig:
 
 
 @dataclass
+class HtmlSourceConfig:
+    """Источник без API: парсинг HTML-страниц выдачи.
+
+    Включается только вручную; каждое включение требует проверки robots.txt
+    (выполняется автоматически перед каждым запросом) и актуальности
+    CSS-селекторов. Для Avito дополнительно требуется acknowledge_terms_risk.
+    """
+
+    enabled: bool
+    base_url: str
+    search_url_template: str
+    queries: list[str]
+    max_pages: int
+    min_interval: float
+    selectors: dict[str, str]
+    acknowledge_terms_risk: bool = False
+
+
+@dataclass
 class SourcesConfig:
     hhru: HhRuSourceConfig
     superjob: SuperJobSourceConfig
     rabotaru: RabotaRuSourceConfig
+    zarplata: HtmlSourceConfig
+    avito: HtmlSourceConfig
 
 
 @dataclass
@@ -143,6 +167,11 @@ class NotificationsConfig:
 
 
 @dataclass
+class ReportConfig:
+    snippet_max_chars: int
+
+
+@dataclass
 class AppConfig:
     base_dir: Path
     paths: PathsConfig
@@ -151,6 +180,7 @@ class AppConfig:
     filters: FiltersConfig
     sources: SourcesConfig
     notifications: NotificationsConfig
+    report: ReportConfig
 
 
 # ---------------------------- helpers ------------------------------
@@ -177,11 +207,29 @@ def _require_list(data: dict[str, Any], key: str) -> list[str]:
     return [str(item) for item in value]
 
 
+def _html_source(section: dict[str, Any]) -> HtmlSourceConfig:
+    """Разбирает секцию HTML-источника (zarplata / avito)."""
+    return HtmlSourceConfig(
+        enabled=bool(_get(section, "enabled", False)),
+        base_url=_get(section, "base_url", "", str),
+        search_url_template=_get(section, "search_url_template", "", str),
+        queries=[str(q) for q in (section.get("queries") or [])],
+        max_pages=int(_get(section, "max_pages", 1)),
+        min_interval=float(_get(section, "min_interval", 5.0)),
+        selectors={str(k): str(v) for k, v in (section.get("selectors") or {}).items()},
+        acknowledge_terms_risk=bool(_get(section, "acknowledge_terms_risk", False)),
+    )
+
+
 # ---------------------------- loader ------------------------------
 
-def load_config(config_path: Path | str = BASE_DIR / "config.yaml") -> AppConfig:
-    """Читает YAML и возвращает строго типизированный AppConfig."""
-    path = Path(config_path)
+def load_config(config_path: Path | str | None = None) -> AppConfig:
+    """Читает YAML и возвращает строго типизированный AppConfig.
+
+    Относительные пути считаются от папки самого конфига (это даёт
+    изоляцию в тестах и корректную работу при переносе проекта).
+    """
+    path = Path(config_path) if config_path else BASE_DIR / "config.yaml"
     if not path.is_file():
         raise FileNotFoundError(f"Конфиг не найден: {path}")
 
@@ -189,14 +237,17 @@ def load_config(config_path: Path | str = BASE_DIR / "config.yaml") -> AppConfig
     if not isinstance(raw, dict):
         raise ValueError(f"Пустой или некорректный конфиг: {path}")
 
+    config_dir = path.parent
+    # .env ищем рядом с конфигом; запасной вариант — корень проекта
+    load_dotenv(config_dir / ".env")
     load_dotenv(BASE_DIR / ".env")
 
     # --- paths ---
     p = raw.get("paths") or {}
     paths = PathsConfig(
-        data_dir=BASE_DIR / _get(p, "data_dir", "data", str),
-        reports_dir=BASE_DIR / _get(p, "reports_dir", "reports", str),
-        logs_dir=BASE_DIR / _get(p, "logs_dir", "logs", str),
+        data_dir=config_dir / _get(p, "data_dir", "data", str),
+        reports_dir=config_dir / _get(p, "reports_dir", "reports", str),
+        logs_dir=config_dir / _get(p, "logs_dir", "logs", str),
         db_filename=_get(p, "db_filename", "vacancies.db", str),
         excel_filename=_get(p, "excel_filename", "job_vacancies_report.xlsx", str),
     )
@@ -240,7 +291,10 @@ def load_config(config_path: Path | str = BASE_DIR / "config.yaml") -> AppConfig
         vakhta_days=int(_get(sal, "vakhta_days", 0)),
         gross_to_net=bool(_get(sal, "gross_to_net", False)),
         currency_rates={str(k).upper(): float(v) for k, v in rates_raw.items()},
+        gate=str(_get(sal, "gate", "min")).lower(),
     )
+    if salary.gate not in ("min", "any"):
+        raise ValueError("filters.salary.gate должен быть 'min' или 'any'")
 
     wf = f.get("workformat") or {}
     workformat = WorkFormatConfig(
@@ -289,7 +343,10 @@ def load_config(config_path: Path | str = BASE_DIR / "config.yaml") -> AppConfig
         enabled=bool(_get(rr, "enabled", False)),
         base_url=_get(rr, "base_url", "", str),
     )
-    if not (hhru.enabled or superjob.enabled or rabotaru.enabled):
+    zarplata = _html_source(s.get("zarplata") or {})
+    avito = _html_source(s.get("avito") or {})
+    if not (hhru.enabled or superjob.enabled or rabotaru.enabled
+            or zarplata.enabled or avito.enabled):
         raise ValueError("Все источники отключены (sources.*.enabled=false) — нечего собирать")
 
     # --- notifications ---
@@ -306,12 +363,18 @@ def load_config(config_path: Path | str = BASE_DIR / "config.yaml") -> AppConfig
         toast=ToastConfig(enabled=bool(_get(ts, "enabled", False))),
     )
 
+    # --- report ---
+    r = raw.get("report") or {}
+    report = ReportConfig(snippet_max_chars=int(_get(r, "snippet_max_chars", 400)))
+
     return AppConfig(
-        base_dir=BASE_DIR,
+        base_dir=config_dir,
         paths=paths,
         logging=logging_cfg,
         http=http_cfg,
         filters=filters,
-        sources=SourcesConfig(hhru=hhru, superjob=superjob, rabotaru=rabotaru),
+        sources=SourcesConfig(hhru=hhru, superjob=superjob, rabotaru=rabotaru,
+                              zarplata=zarplata, avito=avito),
         notifications=notifications,
+        report=report,
     )
