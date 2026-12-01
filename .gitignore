@@ -1,0 +1,17 @@
+# Секреты — не коммитим
+.env
+
+# Виртуальное окружение
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Рабочие данные скрипта (создаются при запуске)
+data/
+reports/
+logs/
+*.xlsx
