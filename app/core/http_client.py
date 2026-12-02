@@ -32,7 +32,7 @@ class HttpClient:
     def __init__(self, cfg: HttpConfig):
         self._cfg = cfg
         self._session = requests.Session()
-        self._session.headers.update({"User-Agent": cfg.user_agent})
+        self._session.headers.update({"User-Agent": self._latin1_safe(cfg.user_agent)})
         retry = Retry(
             total=cfg.max_retries,
             backoff_factor=cfg.retry_backoff_seconds,   # паузы: 0, backoff, 2*backoff, 4*backoff...
@@ -47,6 +47,25 @@ class HttpClient:
         self._robots: dict[str, urllib.robotparser.RobotFileParser | None] = {}
         self._json_cache: dict[str, tuple[datetime, Any]] = {}
 
+    @staticmethod
+    def _latin1_safe(value: str) -> str:
+        """Значения HTTP-заголовков кодируются в latin-1 (RFC 7230).
+
+        Кириллица в user_agent (config.yaml) или в пользовательских заголовках
+        вызывала UnicodeEncodeError ещё до отправки запроса. Здесь мы бережно
+        заменяем такие символы, чтобы источник не падал целиком.
+        """
+        try:
+            value.encode("latin-1")
+            return value
+        except UnicodeEncodeError:
+            safe = value.encode("latin-1", errors="replace").decode("latin-1")
+            log.warning(
+                "Значение HTTP-заголовка содержит символы вне latin-1 и заменено: %r -> %r",
+                value, safe,
+            )
+            return safe
+
     # -------------------------------------------------------------- базовые
 
     def _throttle(self) -> None:
@@ -59,9 +78,14 @@ class HttpClient:
     def get(self, url: str, *, params: dict | None = None,
             headers: dict | None = None) -> requests.Response:
         self._throttle()
+        safe_headers = (
+            {k: self._latin1_safe(str(v)) for k, v in headers.items()}
+            if headers else None
+        )
         try:
             resp = self._session.get(
-                url, params=params, headers=headers, timeout=self._cfg.timeout_seconds
+                url, params=params, headers=safe_headers,
+                timeout=self._cfg.timeout_seconds
             )
             resp.raise_for_status()
             return resp
