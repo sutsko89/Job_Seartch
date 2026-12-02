@@ -35,7 +35,7 @@ def build_fetchers(cfg: AppConfig, http: HttpClient) -> list[BaseFetcher]:
             log.warning("Неизвестный API-источник %s — пропускаем", name)
             continue
         instance = cls(http, source_cfg, cfg)
-        # SuperJob без ключа: не ошибка, а «мягкое" исключение источника
+        # SuperJob без ключа: не ошибка, а «мягкое» исключение источника
         if getattr(instance, "configured", True) is False:
             log.warning("superjob пропущен: SUPERJOB_APP_ID не задан в .env")
             continue

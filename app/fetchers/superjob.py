@@ -3,7 +3,7 @@
 
 Документация: https://api.superjob.ru/
 Ответ поиска: {objects: [...], more: bool, total: int}. Поля объекта читаем
-«защищённо" через .get() — структура может расширяться площадкой.
+«защищённо» через .get() — структура может расширяться площадкой.
 Если ключа нет, источник просто пропускается с предупреждением (без падения).
 """
 from __future__ import annotations
@@ -84,7 +84,7 @@ class SuperJobFetcher(BaseFetcher):
             company=clean(obj.get("firm_name") or ""),
             region=clean(obj.get("town") or ""),
             url=obj.get("link") or obj.get("url") or "",
-            # payment_from/to == 0 означает «не указано" -> None
+            # payment_from/to == 0 означает «не указано» -> None
             salary_min=obj.get("payment_from") or None,
             salary_max=obj.get("payment_to") or None,
             currency=obj.get("currency") or "RUR",

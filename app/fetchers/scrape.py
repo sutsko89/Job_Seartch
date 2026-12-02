@@ -97,7 +97,7 @@ class GenericScrapeFetcher(BaseFetcher):
                 salary_period=parsed[2] if parsed else "monthly",
                 currency="RUR",
                 gross=False,       # площадки обычно показывают суммы «на руки»
-                # Текст всей карточки как «описание": для поиска вахты/жилья его
+                # Текст всей карточки как «описание»: для поиска вахты/жилья его
                 # хватает; конвейер обрежет до description_snippet_chars
                 description=clean(card.get_text(" "))[:1200],
                 found_at=self._now(),

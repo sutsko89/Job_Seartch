@@ -193,7 +193,7 @@ def load_config(path: str | Path | None = None) -> AppConfig:
 
 
 def _validate(cfg: AppConfig) -> None:
-    """Проверка «логической" корректности конфига — ошибки раньше, чем при запуске."""
+    """Проверка «логической» корректности конфига — ошибки раньше, чем при запуске."""
     errors: list[str] = []
     if cfg.filters.min_salary_monthly <= 0:
         errors.append("filters.min_salary_monthly должен быть > 0")
