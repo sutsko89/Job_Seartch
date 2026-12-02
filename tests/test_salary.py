@@ -93,7 +93,7 @@ def test_hourly_converted_and_flagged():
 
 
 def test_rotation_with_assumption():
-    # «за вахту" при допущении вахты 30 дней = месячная сумма
+    # «за вахту» при допущении вахты 30 дней = месячная сумма
     v = make_vacancy(salary_min=250000, salary_period="rotation", gross=False)
     verdict = evaluate(v, make_fcfg(), make_scfg())
     assert verdict.ok
@@ -109,7 +109,7 @@ def test_rotation_longer_than_month_rejected():
 
 
 def test_only_upper_bound_flagged_but_checked():
-    # указано только «до 260 000": проверка по верхней границе + флаг
+    # указано только «до 260 000»: проверка по верхней границе + флаг
     v = make_vacancy(salary_min=None, salary_max=260000, gross=False)
     verdict = evaluate(v, make_fcfg(), make_scfg())
     assert verdict.ok

@@ -75,7 +75,7 @@ def _demo() -> list[Vacancy]:
             found_at=NOW, is_vakhata=True, housing_provided=True,
             dvfo=True, salary_monthly_min=242000, salary_monthly_max=242000,
             needs_manual_check=True,
-            notes=["пересчёт «за смену" × 22 смен/мес"],
+            notes=["пересчёт «за смену» × 22 смен/мес"],
         ),
         Vacancy(
             source="hh_ru", external_id="demo-6",
@@ -95,7 +95,7 @@ def _demo() -> list[Vacancy]:
             found_at=NOW, is_vakhata=True, housing_provided=True,
             dvfo=True, salary_monthly_min=260000, salary_monthly_max=260000,
             needs_manual_check=True,
-            notes=["указана только верхняя граница («до") — ручная проверка"],
+            notes=["указана только верхняя граница («до») — ручная проверка"],
         ),
         Vacancy(
             source="hh_ru", external_id="demo-8",
@@ -107,7 +107,7 @@ def _demo() -> list[Vacancy]:
             found_at=NOW, schedule_is_shift=True, is_vakhata=True, housing_provided=True,
             dvfo=False, salary_monthly_min=330000, salary_monthly_max=330000,
             needs_manual_check=True,
-            notes=["пересчёт «в час" × 165 ч/мес"],
+            notes=["пересчёт «в час» × 165 ч/мес"],
         ),
     ]
 
@@ -126,7 +126,7 @@ if __name__ == "__main__":
         by_reason={"профессия не совпала": 64,
                    "не вахта или нет упоминания жилья": 41,
                    "зарплата: нижняя граница 180 000 ₽/мес ниже порога 200 000": 12,
-                   "зарплата: зарплата не указана («по договорённости" или пусто)": 17},
+                   "зарплата: зарплата не указана («по договорённости» или пусто)": 17},
         min_salary=200000,
         display_timezone="Asia/Vladivostok",
     )

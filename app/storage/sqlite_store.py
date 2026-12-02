@@ -76,7 +76,7 @@ class VacancyStore:
         return inserted
 
     def load_all(self) -> list[Vacancy]:
-        """Вся накопительная база (для листа «Все"), новые сверху."""
+        """Вся накопительная база (для листа «Все»), новые сверху."""
         cur = self._conn.execute("SELECT payload FROM vacancies ORDER BY first_seen DESC")
         result: list[Vacancy] = []
         for (payload,) in cur:
