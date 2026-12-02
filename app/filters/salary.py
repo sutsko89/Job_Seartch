@@ -3,19 +3,19 @@
 
 Правила (все параметры — в config.yaml -> salary / filters):
 
-1. Зарплата не указана или «по договорённости" -> вакансия отбрасывается
+1. Зарплата не указана или «по договорённости» -> вакансия отбрасывается
    (filters.require_explicit_salary).
 2. НДФЛ: если сумма gross (как у hh.ru) — умножаем на (1 - ndfl_rate).
 3. Пересчёт периодов к месяцу:
-     «в час"     × norm_hours_per_month (165)
-     «за день"   × norm_workdays_per_month (21)
-     «за смену"  × norm_shifts_per_month (22)
-     «за вахту"  × 30 / assumed_rotation_days (допущение о длине вахты)
-     «в год"     / 12
+     «в час»     × norm_hours_per_month (165)
+     «за день»   × norm_workdays_per_month (21)
+     «за смену»  × norm_shifts_per_month (22)
+     «за вахту»  × 30 / assumed_rotation_days (допущение о длине вахты)
+     «в год»     / 12
    Любой непрямой период помечает вакансию флагом needs_manual_check —
    пересчёт основан на нормативах из конфига, а не на данных работодателя.
-   «За проект" пересчёту не подлежит вовсе — только флаг.
-4. Вилки «от–до": режим filters.salary_range_mode:
+   «За проект» пересчёту не подлежит вовсе — только флаг.
+4. Вилки «от–до»: режим filters.salary_range_mode:
      min_exceeds_threshold  — строго: нижняя граница >= порога;
      max_reaches_threshold  — мягко: хотя бы верхняя граница >= порога
                               (в примечания добавляется «проверьте вилку»).
@@ -42,7 +42,7 @@ class SalaryVerdict:
 
 
 def _net(amount: float, v: Vacancy, scfg: SalaryConfig) -> float:
-    """Пересчёт gross -> net. gross is None трактуем как «на руки" (net):
+    """Пересчёт gross -> net. gross is None трактуем как «на руки» (net):
     hh.ru почти всегда указывает gross, площадки без признака показывают net."""
     if v.gross is None:
         v.notes.append("признак НДФЛ не указан — считаем сумму «на руки»")
@@ -82,7 +82,7 @@ def evaluate(v: Vacancy, fcfg: FilterConfig, scfg: SalaryConfig) -> SalaryVerdic
 
     if v.salary_min is None and v.salary_max is None:
         if fcfg.require_explicit_salary:
-            return SalaryVerdict(False, "зарплата не указана («по договорённости" или пусто)")
+            return SalaryVerdict(False, "зарплата не указана («по договорённости» или пусто)")
         # Флажковый режим: оставить вакансию, но явно пометить
         v.needs_manual_check = True
         notes.append("зарплата не указана — ручная проверка")
@@ -97,15 +97,15 @@ def evaluate(v: Vacancy, fcfg: FilterConfig, scfg: SalaryConfig) -> SalaryVerdic
 
     low, high = v.salary_min, v.salary_max
     if low is None and high is not None:
-        # Известна только граница «до": проверяем по ней оптимистично, помечаем
-        notes.append("указана только верхняя граница («до") — ручная проверка")
+        # Известна только граница «до»: проверяем по ней оптимистично, помечаем
+        notes.append("указана только верхняя граница («до») — ручная проверка")
         v.needs_manual_check = True
         low = high
     if high is None and low is not None:
         high = low
 
     if v.salary_period == "unknown":
-        notes.append("период оплаты не распознан — считаем «за месяц", ручная проверка")
+        notes.append("период оплаты не распознан — считаем «за месяц», ручная проверка")
         v.needs_manual_check = True
         v.salary_period = _MONTHLY
 
