@@ -17,7 +17,10 @@ http:
   request_delay_seconds: 1.0        # пауза между запросами к площадке (вежливость + лимиты)
   max_retries: 4                    # повторы при сетевых ошибках / 429 / 5xx
   retry_backoff_seconds: 1.5        # экспоненциальная задержка повтора
-  user_agent: "JobMonitor/1.0 (личный некоммерческий мониторинг вакансий)"
+  # ВАЖНО: значение уходит в HTTP-заголовок User-Agent, который по стандарту
+  # HTTP/1.1 кодируется в latin-1 — кириллица здесь запрещена и вызовет
+  # UnicodeEncodeError. Только латиница, цифры и пунктуация.
+  user_agent: "JobMonitor/1.0 (vacancy monitor; github.com/sutsko89/Job_Seartch)"
   respect_robots_txt: true          # HTML-источники проверяют robots.txt; API работают по своим лимитам
   cache_ttl_seconds: 3600           # TTL кэша в памяти (детали вакансий и справочники)
 
@@ -155,8 +158,8 @@ salary:
 # Источники. enabled: false — площадка пропускается (причина пишется в лог).
 # -----------------------------------------------------------------------------
 sources:
-  hh_ru:                            # открытый API, токен не нужен
-    enabled: true
+  hh_ru:                            # API закрыт для анонимных запросов (403 с 04.2026) —
+    enabled: true                   # скрипт сам переключается на HTML-выдачу hh.ru
     type: "api"
     base_url: "https://api.hh.ru"
     raw:
@@ -164,6 +167,8 @@ sources:
       search_field: "name"          # name | company_name | description
       max_pages_per_keyword: 5      # 1 страница = 100 вакансий; у hh максимум 2000 результатов на запрос
       fetch_details_for_candidates: true   # догружать полное описание (нужно для поиска «жильё»)
+      html_fallback: true           # при 403/401 от API автоматически читать hh.ru/search/vacancy
+      html_per_page: 100            # размер страницы HTML-выдачи
 
   superjob:                         # требуется ключ: .env -> SUPERJOB_APP_ID
     enabled: true
